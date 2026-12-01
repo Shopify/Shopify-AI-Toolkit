@@ -19,7 +19,7 @@ If genuinely uncertain about client, ask. Never guess.
 
 ### Step 2 — Install prerequisites
 
-Check if Shopify CLI is installed by running `shopify version`.
+Check the installed Shopify CLI version with `shopify version --json`. If an older CLI rejects the flag, use its plain version output.
 If the CLI is present and the AI toolkit plugin is already available,
 skip to Step 3.
 
@@ -36,7 +36,7 @@ If no Node package manager is available, use Homebrew (macOS only):
 brew tap shopify/shopify && brew install shopify-cli
 ```
 
-Verify with `shopify version` before continuing.
+Verify with `shopify version --json` before continuing.
 
 **AI toolkit plugin/extension** — install for the detected client:
 
@@ -67,9 +67,9 @@ From here, let the developer's request flow to the appropriate Shopify
 API (e.g. `admin`, `liquid`, `functions`) and follow that API's own
 instructions. Do not duplicate their routing logic.
 
-After creating an app or adding or changing an app extension in a local project, run `shopify app dev` to test the changes in a development store. Follow the command output to continue.
+After creating an app or adding or changing an app extension in a local project, run `shopify app dev --json` to test the changes in a development store. Follow the command output to continue.
 
-For development-store actions, create one with `shopify store create dev` and delete one with `shopify store delete --force`.
+For development-store actions, create one with `shopify store create dev --json` and delete one with `shopify store delete --force --json`.
 
 ### Official backend libraries
 

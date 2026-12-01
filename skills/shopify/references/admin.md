@@ -10,7 +10,7 @@ When returning a graphql operation always wrap it in triple backticks and use th
 Stay in `admin` when the user wants the Admin GraphQL operation itself, needs help authoring it, or is not asking for Shopify CLI guidance.
 If the user wants to execute that query or mutation now through Shopify CLI, or needs Shopify CLI setup or troubleshooting for that execution flow, use `use-shopify-cli` instead.
 
-If the user wants to validate Shopify app or extension configuration files (`shopify.app.toml`, `shopify.app.<name>.toml` such as `shopify.app.whatever.toml`, or `shopify.extension.toml`), catch configuration errors before `shopify app dev` or `shopify app deploy`, or confirm local app config is valid, use `use-shopify-cli` instead. That workflow is **`shopify app config validate --json`** (see the `use-shopify-cli` topic). The Dev MCP does not expose a dedicated TOML validator; do not substitute Admin GraphQL, `validate`, or documentation-only field cross-checks for that task.
+If the user wants to validate Shopify app or extension configuration files (`shopify.app.toml`, `shopify.app.<name>.toml` such as `shopify.app.whatever.toml`, or `shopify.extension.toml`), catch configuration errors before `shopify app dev --json` or `shopify app deploy --json`, or confirm local app config is valid, use `use-shopify-cli` instead. That workflow is **`shopify app config validate --json`** (see the `use-shopify-cli` topic). The Dev MCP does not expose a dedicated TOML validator; do not substitute Admin GraphQL, `validate`, or documentation-only field cross-checks for that task.
 
 Think about all the steps required to generate a GraphQL query or mutation for the Admin API:
 

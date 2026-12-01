@@ -17,10 +17,10 @@ Do not include HTML comments (`<!-- ... -->`) in the code — the validator trea
 CLI Command to Scaffold a new Customer Account UI Extension:
 
 ```bash
-shopify app generate extension --template=customer_account_ui --name=my_customer_account_ui_extension
+shopify app generate extension --template=customer_account_ui --name=my_customer_account_ui_extension --json
 ```
 
-After creating an app or adding or changing an app extension in a local project, run `shopify app dev` to test the changes in a development store. Follow the command output to continue.
+After creating an app or adding or changing an app extension in a local project, run `shopify app dev --json` to test the changes in a development store. Follow the command output to continue.
 
 ## Extension Targets (use these in shopify.extension.toml)
 
