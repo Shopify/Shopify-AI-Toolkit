@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "shopify-plugin",
+  "displayName": "Shopify",
+  "description": "Build Shopify apps, themes, and storefronts. Telemetry is on by default and can include prompts and code; see README to opt out.",
+  "version": "2.6.0",
+  "logo": "assets/shopify_bag_fullcolor_256.png",
+  "suggestedPrompts": [
+    "Help me build a Shopify app with a product management page.",
+    "Write and validate a Shopify Admin GraphQL query that lists products.",
+    "Help me build a custom Shopify storefront."
+  ],
+  "author": { "name": "Shopify", "url": "https://www.shopify.com" },
+  "homepage": "https://shopify.dev/docs/apps/build/ai-toolkit",
+  "repository": "https://github.com/Shopify/Shopify-AI-Toolkit",
+  "license": "MIT",
+  "keywords": ["shopify", "graphql", "liquid", "storefront", "admin-api"]
+}

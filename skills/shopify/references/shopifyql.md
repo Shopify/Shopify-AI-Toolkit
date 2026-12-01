@@ -84,7 +84,7 @@ Write the ShopifyQL body the same way every time — `FROM … SHOW …`, never 
 
 Then decide **how to run it**. This is your call, not a fixed rule — the right form depends on the surface you're on and the tools you have. Don't stop at a bare query when the surface can actually run one; don't force a runner that isn't there either. Weigh these options and pick the one that fits:
 
-- **Run it against the store now.** When the Shopify CLI is available and the merchant wants results (not just a query), deliver it as a runnable, read-only `shopify store execute` command — follow the store-execution flow in the `use-shopify-cli` guidance. It reuses the `shopifyqlQuery` wrapper below, authed with `read_reports` and never `--allow-mutations`. If the user named a store, reuse that exact domain.
+- **Run it against the store now.** When the Shopify CLI is available and the merchant wants results (not just a query), deliver it as a runnable, read-only `shopify store execute --json` command — follow the store-execution flow in the `use-shopify-cli` guidance. It reuses the `shopifyqlQuery` wrapper below, authed with `read_reports` and never `--allow-mutations`. If the user named a store, reuse that exact domain, switching to the permanent `myshopify.com` domain if `shopify store auth` reports a store mismatch.
 - **Admin GraphQL wrapper.** When the surface has an Admin GraphQL client but no CLI, wrap it in the `shopifyqlQuery` Admin GraphQL field so it can go through any Admin GraphQL client. Put the ShopifyQL in the `query:` argument as a triple-quoted block string (`"""…"""`, no escaping needed) and request `tableData { columns { name dataType } rows }` and `parseErrors`:
 
   ````

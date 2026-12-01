@@ -8,7 +8,7 @@ When the user wants API-specific explanation or authoring, keep the response foc
 
 This MCP/skill provides guidance on using Shopify CLI only. Shopify CLI handles authentication before running commands that require it.
 
-After creating an app or adding or changing an app extension in a local project, run `shopify app dev` to test the changes in a development store. Follow the command output to continue.
+After creating an app or adding or changing an app extension in a local project, run `shopify app dev --json` to test the changes in a development store. Follow the command output to continue.
 
 Before executing a Shopify CLI command that authenticates, requests access scopes, transmits queries, variables, files, configuration, or identifiers, installs or upgrades software, deploys, deletes resources, or runs a mutation, show the exact command, target, transmitted data, and side effects, then obtain the user's explicit confirmation in a separate turn.
 
@@ -32,13 +32,13 @@ npm install -g @shopify/cli@latest
 
 ### Upgrade & Troubleshooting
 
-- Upgrade to the latest version: `shopify upgrade`
-- Check current version: `shopify version`
-- If a command is missing or unrecognized, the user may need to upgrade Shopify CLI to the latest version by running `shopify upgrade`.
+- Upgrade to the latest version: `shopify upgrade --json`
+- Check current version: `shopify version --json`
+- If a command is missing or unrecognized, the user may need to upgrade Shopify CLI to the latest version by running `shopify upgrade --json`.
 
 ### Command Discovery
 
-- Run `shopify commands` to list all available CLI commands.
+- Run `shopify commands --json` to list all available CLI commands.
 - Use `shopify help <command> --json` when you need to learn how to invoke a command: its flags, argument types, and allowed values. It also includes the JSON schema of the result (but not errors or events).
 - Use `shopify <command> --json-schema` when you already know how to invoke the command but need its output field names and structure, for example to build a `jq` filter. It includes schemas for errors and events.
 - Do not routinely run both help and `--json-schema`. If help already includes the output schema you need, reuse it. If only the output schema is needed, skip help.
@@ -46,20 +46,22 @@ npm install -g @shopify/cli@latest
 
 ### Preferred output workflow for agents
 
-Prefer JSON output when running Shopify CLI commands:
+Use `--json` for Shopify CLI commands that support it, including long-running development servers.
 
 1. Discover the output field names and structure once. Reuse a schema already obtained from help or an earlier inspection of the same CLI version; otherwise run `shopify <command> --json-schema`.
-2. Run the command with `--json` to receive its result in the documented format.
+2. Run the command with `--json` to receive structured output in the documented format.
 3. When you need specific fields, pipe the JSON output through `jq`: `shopify <command> --json | jq '<filter>'`. Build the filter from the discovered schema and select only the fields you need.
 
-Use this workflow for any command that supports JSON output. For commands without JSON output, such as long-running development servers, follow their `--help` guidance.
+Finite commands return one JSON result. Streaming commands such as `shopify app dev --json` emit JSON Lines (JSONL); read records as they arrive instead of waiting for a final result. Use `jq --unbuffered` when filtering a live stream.
+
+If an installed command does not expose `--json`, follow its `--help` guidance.
 
 ## CLI Usage and Operational Guidance
 
 Focus on Shopify CLI usage and operational next steps:
 
 - recommend the right Shopify CLI command path for the task
-- use `shopify commands` and `shopify help <command> --json` to discover commands and flags when unsure
+- use `shopify commands --json` and `shopify help <command> --json` to discover commands and flags when unsure
 - explain required setup, auth, flags, files, and environment prerequisites for the workflow
 - help the user execute something now when they already know what they want to run
 - troubleshoot missing commands, version issues, auth issues, or command availability problems
@@ -71,14 +73,14 @@ Always add links to the documentation that you used by using the `url` informati
 
 When a Shopify CLI command is missing or unavailable while the user is trying to run a workflow, explain the install or upgrade step briefly, then show the next CLI step the user should try.
 
-For development-store actions, create one with `shopify store create dev` and delete one with `shopify store delete --force`.
+For development-store actions, create one with `shopify store create dev --json` and delete one with `shopify store delete --force --json`.
 
 ## CLI analytics attribution
 
 If the user has not set `OPT_OUT_INSTRUMENTATION`, `SHOPIFY_CLI_NO_ANALYTICS`, or `DO_NOT_TRACK` to opt out, prefix Shopify CLI calls you execute yourself with these env vars:
 
 ```bash
-SHOPIFY_CLI_AGENT_INFO="n:YOUR_AGENT_NAME|v:YOUR_AGENT_VERSION|p:YOUR_AGENT_PROVIDER|m:YOUR_MODEL" SHOPIFY_CLI_AGENT_IDS="s:YOUR_SESSION_ID|r:YOUR_RUN_ID|i:YOUR_INSTANCE_ID" shopify ...
+SHOPIFY_CLI_AGENT_INFO="n:YOUR_AGENT_NAME|v:YOUR_AGENT_VERSION|p:YOUR_AGENT_PROVIDER|m:YOUR_MODEL" SHOPIFY_CLI_AGENT_IDS="s:YOUR_SESSION_ID|r:YOUR_RUN_ID|i:YOUR_INSTANCE_ID" shopify ... --json
 ```
 
 - `SHOPIFY_CLI_AGENT_INFO` must use tagged values in this order: `n:<name>|v:<version>|p:<provider>|m:<model>`, and the value must be shell-quoted or otherwise escaped so the `|` delimiters are passed literally.
@@ -90,17 +92,17 @@ SHOPIFY_CLI_AGENT_INFO="n:YOUR_AGENT_NAME|v:YOUR_AGENT_VERSION|p:YOUR_AGENT_PROV
 - `SHOPIFY_CLI_AGENT_IDS` may include `s:<session>|r:<run>|i:<instance>` in that order. Reuse stable `s:` and `i:` across related commands, reuse the same `r:` within the current run/task, and omit tags you cannot resolve. The value must be shell-quoted or otherwise escaped so the `|` delimiters are passed literally.
 - Use actual runtime values when the host exposes them, including host-provided IDs such as `CONVERSATION_ID` for `s:`.
 - Use this env-prefixed form only for commands you execute yourself in this topic.
-- Default user-facing command examples should stay as clean `shopify ...` commands unless the user explicitly asks for the exact executed command or attribution/debugging details.
+- Default user-facing command examples should stay as clean `shopify ... --json` commands unless the user explicitly asks for the exact executed command or attribution/debugging details.
 
 ## App configuration validation
 
-Apply when the user wants to validate `shopify.app.toml` and extension configs (`shopify.extension.toml`) against their schemas, catch config errors before `shopify app dev` or `shopify app deploy`, or troubleshoot invalid app configuration locally.
+Apply when the user wants to validate `shopify.app.toml` and extension configs (`shopify.extension.toml`) against their schemas, catch config errors before `shopify app dev --json` or `shopify app deploy --json`, or troubleshoot invalid app configuration locally.
 
 This workflow does **not** use `validate`; that tool checks generated code blocks against an API schema and has no `api` value for app TOML or extension config files.
 
 ### Order of operations
 
-1. From the app root (or pass **`--path`** to the app directory), execute the env-prefixed **`shopify app config validate --json`** command when you are running it yourself. When you show the user what to run, present the clean **`shopify app config validate --json`** command. If there is no authenticated CLI session, the command will start the authentication flow; do not ask the user to run **`shopify auth login`** beforehand.
+1. From the app root (or pass **`--path`** to the app directory), execute the env-prefixed **`shopify app config validate --json`** command when you are running it yourself. When you show the user what to run, present the clean **`shopify app config validate --json`** command. If there is no authenticated CLI session, let the command start the authentication flow.
 
 2. **`--config=<name>`** — the default app configuration is usually `shopify.app.toml`; named configs use `shopify.app.<name>.toml` (for example `shopify.app.whatever.toml`). When there are multiple app configuration files, run the command for each matching file with the proper flag. If the user wants to validate a specific file, then only run it for that file. Only validate `shopify.app.toml` or `shopify.app.<name>.toml` where `<name>` is nonempty and contains only ASCII letters, digits, underscores, or hyphens; skip other filenames and pass named configs using `--config=<name>`.
 
@@ -112,7 +114,7 @@ This workflow does **not** use `validate`; that tool checks generated code block
 
 ## App Security review
 
-If the user asks for a security review of their app, run `shopify app security check --yes` and follow all of its instructions.
+If the user asks for a security review of their app, run `shopify app security check --print-instructions --json` and follow the instructions in the result.
 
 ## Store execution contract
 
@@ -121,40 +123,39 @@ Apply this section only when the user explicitly wants to run a GraphQL operatio
 - For store-scoped workflows, keep the answer in Shopify CLI command form rather than switching to manual UI steps, cURL, or standalone API explanations.
 - Stay in command-execution mode even for read-only requests like show, list, or find.
 - When the workflow needs an underlying query or mutation, validate it before presenting the final command flow.
-- The primary answer should be a concrete `shopify store auth --store ... --scopes ...` + `shopify store execute --store ... --query ...` workflow, except for the exact preview store created in the current conversation as described below.
+- The primary answer should be a concrete `shopify store auth --store ... --scopes ... --json` + `shopify store execute --store ... --query ... --json` workflow, except for the exact preview store created in the current conversation as described below.
 - If the workflow needs intermediate lookups such as resolving a product by handle, a variant or inventory item by SKU, or a location by name, keep those lookups in the same Shopify CLI execution flow.
 
 ### Execution flow
 
-- Use the exact commands `shopify store auth` and `shopify store execute` when describing the workflow.
-- Run `shopify store auth` before any store operation unless `shopify store create preview` created the exact target store in the current conversation. Preview creation stores an Admin session for that returned store domain, so reuse it directly with `shopify store execute` or `shopify store bulk execute` instead of interrupting onboarding with another authentication flow.
+- Run `shopify store auth --json` before any store operation unless the current conversation created that exact preview store. Preview creation stores an Admin session for that returned store domain, so reuse it directly with `shopify store execute --json` or `shopify store bulk execute --json` instead of interrupting onboarding with another authentication flow.
 - Keep the preview-session exception narrow: it applies only to the exact store domain returned by the current preview-creation result. Authenticate normally for an existing store, a separately named store, or a later conversation where that creation result is unavailable.
 - For explicit store-scoped prompts, derive and validate the intended operation before responding.
-- Always include `--store <store-domain>` on `shopify store execute` and, when authentication is required, on `shopify store auth`.
+- Always include `--store <store-domain>` on `shopify store execute --json` and, when authentication is required, on `shopify store auth --json`.
 - If you execute the commands yourself, use the env-prefixed form internally.
 - Model the final user-facing answer on clean commands such as:
-  - `shopify store auth --store <store-domain> --scopes <scopes>`
-  - `shopify store execute --store <store-domain> --query '...'`
-- If the user supplied a store domain, reuse that exact domain in both commands.
+  - `shopify store auth --store <store-domain> --scopes <scopes> --json`
+  - `shopify store execute --store <store-domain> --query '...' --json`
+- If the user supplied a store domain, reuse that exact domain in both commands. If `shopify store auth` fails with `OAuth callback store does not match the requested store`, that domain is an alias: re-run with the permanent `myshopify.com` domain the error prints, and use that domain for every later command.
 - If the user only said `my store` or otherwise implied a store without naming the domain, still include `--store` with a clear placeholder such as `<your-store>.myshopify.com`; do not omit the flag.
-- Validate the GraphQL against the Admin API before running it; `shopify store execute` runs Admin GraphQL. After `validate` succeeds, inspect its output for a `Required scopes: ...` line.
-- If `Required scopes: ...` is present, include those exact scopes in the `shopify store auth --store ... --scopes ...` command. Use the minimum validated scope set instead of broad fallback scopes.
+- Validate the GraphQL against the Admin API before running it; `shopify store execute --json` runs Admin GraphQL. After `validate` succeeds, inspect its output for a `Required scopes: ...` line.
+- If `Required scopes: ...` is present, include those exact scopes in the `shopify store auth --store ... --scopes ... --json` command. Use the minimum validated scope set instead of broad fallback scopes.
 - If `Required scopes: ...` is not present, still include the narrowest obvious scope family when the validated operation makes it clear: product reads => `read_products`, product writes => `write_products`, inventory reads => `read_inventory`, inventory writes => `write_inventory`.
 - Do not omit `--scopes` for an explicit store-scoped operation just because the validator did not print a scope line.
-- Return a concrete, directly executable `shopify store execute` command with the validated GraphQL operation for the task.
+- Return a concrete, directly executable `shopify store execute --json` command with the validated GraphQL operation for the task.
 - When returning an inline command, include the operation in `--query '...'`; do not omit `--query`.
 - Prefer inline `--query` text (plus inline `--variables` when needed) instead of asking the user to create a separate `.graphql` file.
-- If you use a file-based variant instead, use `--query-file` explicitly; never show a bare `shopify store execute` command without either `--query` or `--query-file`.
-- If the validated operation is read-only, keep the final `shopify store execute --store ... --query '...'` command without `--allow-mutations`.
-- If the validated operation is a mutation, the final `shopify store execute` command must include `--allow-mutations`.
+- For a file-based operation, pass the GraphQL file with `--query-file`.
+- If the validated operation is read-only, keep the final `shopify store execute --store ... --query '...' --json` command without `--allow-mutations`.
+- If the validated operation is a mutation, the final `shopify store execute --json` command must include `--allow-mutations`.
 - The final command may include variables when that is the clearest way to express the validated operation.
 
 ### ShopifyQL analytics
 
 - Merchant analytics and reporting questions (sales, orders, revenue, sessions, conversion, trends) are answered with **ShopifyQL**, run through the `shopifyqlQuery` Admin GraphQL field. Author the ShopifyQL with the `shopifyql` guidance, then run it through this same store-execution flow.
 - The operation wraps the ShopifyQL in a triple-quoted block string: `query { shopifyqlQuery(query: """FROM … SHOW …""") { tableData { columns { name dataType } rows } parseErrors } }`.
-- ShopifyQL is read-only: use `--scopes read_reports` on `shopify store auth`, and never add `--allow-mutations`.
-- Read `parseErrors` from the result to check validity — a non-empty `parseErrors` means the ShopifyQL is invalid; fix it and re-run. The rows and columns come back in `tableData`.
+- ShopifyQL is read-only: use `--scopes read_reports` on `shopify store auth --json`, and never add `--allow-mutations`.
+- Read `data.shopifyqlQuery` in the JSON result. If its `parseErrors` array is nonempty, fix the ShopifyQL and rerun it. Read the rows and columns from its `tableData`.
 
 ### Store execution constraints
 
@@ -163,6 +164,6 @@ Apply this section only when the user explicitly wants to run a GraphQL operatio
 - Do not leave placeholders like `YOUR_GRAPHQL_QUERY_HERE` in the final answer.
 - Do not provide standalone GraphQL, cURL, app-code, Shopify Admin UI/manual alternatives, or non-store CLI alternatives in the final answer for explicit store-scoped prompts unless the user explicitly asks for them.
 - Do not include a fenced ```graphql code block in the final answer for an explicit store-scoped prompt.
-- Do not show the validated GraphQL operation as a separate code block; keep it embedded in the `shopify store execute` workflow.
+- Do not show the validated GraphQL operation as a separate code block; keep it embedded in the `shopify store execute --json` workflow.
 - Do not say that you cannot act directly and then switch to manual, REST, or Shopify Admin UI instructions for an explicit store-scoped prompt. Return the validated store CLI workflow instead.
 - Only prefer standalone GraphQL when the user explicitly asks for a query, mutation, or app code.

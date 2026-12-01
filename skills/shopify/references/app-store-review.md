@@ -51,10 +51,10 @@ Fetch the canonical, up-to-date list of requirements before evaluating anything.
 2. **Fetch the requirements with the Shopify CLI's `doc fetch` command.** Do not use a browser, web-fetch tool, `curl`, or any other tool:
 
    ```
-   shopify doc fetch --url https://shopify.dev/docs/apps/launch/app-store-review/app-store-ai-self-review-requirements
+   shopify doc fetch --url https://shopify.dev/docs/apps/launch/app-store-review/app-store-ai-self-review-requirements --json
    ```
 
-   Optionally pass `--output <path>` to save the Markdown to a file instead of printing it to stdout (e.g. `--output app-store-review-requirements.md`).
+   Read the requirements from `document.content` in the JSON result. To save the Markdown to a file, add `--output app-store-review-requirements.md` and read the file at the returned `path`.
 
 3. **If the command isn't available, update the Shopify CLI to the latest version and try again.** Do not fall back to fetching the page another way.
 

@@ -26,12 +26,12 @@ Do not include HTML comments (`<!-- ... -->`) in the code — the validator trea
 
 Shopify CLI generates templates that aligns with the latest available version and is not prone to errors. ALWAYS use the CLI Command to Scaffold a new Admin UI extension
 
-After creating an app or adding or changing an app extension in a local project, run `shopify app dev` to test the changes in a development store. Follow the command output to continue.
+After creating an app or adding or changing an app extension in a local project, run `shopify app dev --json` to test the changes in a development store. Follow the command output to continue.
 
 CLI Command to Scaffold a new Admin Action Extension
 
 ```bash
-shopify app generate extension --template admin_action --name my-admin-action
+shopify app generate extension --template admin_action --name my-admin-action --json
 ```
 
 Admin blocks are built with UI extensions and enable your app to embed contextual information and inputs directly on resource pages in the Shopify admin. When a merchant has added them to their pages, these UI extensions display as cards inline with the other resource information. Merchants need to manually add and pin the block to their page in the Shopify admin before they can use it.
@@ -40,20 +40,20 @@ With admin blocks, merchants can view and modify information from your app and o
 CLI Command to Scaffold a new Admin Block Extension:
 
 ```bash
-shopify app generate extension --template admin_block --name my-admin-block
+shopify app generate extension --template admin_block --name my-admin-block --json
 ```
 
 Admin link extensions let you direct merchants from pages in the Shopify admin to related, complex workflows in your app. For example, the Shopify Flow app has an admin link extension that directs merchants to a page of the app where they can run an automation for any order:
 
 ```bash
-shopify app generate extension --template admin_link --name admin-link-extension
+shopify app generate extension --template admin_link --name admin-link-extension --json
 ```
 
 Admin print actions are a special form of UI extension designed to let your app print documents from key pages in the Shopify admin. Unlike typical actions provided by UI extensions, admin print actions are found under the Print menu on orders and product pages. Additionally, they contain special APIs to let your app display a preview of a document and print it.
 CLI Command to Scaffold a new Admin Print Action Extension:
 
 ```bash
-shopify app generate extension --template admin_print --name my-admin-print-extension
+shopify app generate extension --template admin_print --name my-admin-print-extension --json
 ```
 
 App Home UI extensions render your app's landing page — the page merchants land on when they open your app — as a Shopify-hosted Preact module rather than an iframe you host yourself. The target is `admin.app.home.render` and it requires API version `2026-07` or later. `s-page`, `s-app-nav`, and `s-modal` are available only at this target; `s-admin-action`, `s-admin-block`, and `s-admin-print-action` are not.
@@ -61,7 +61,7 @@ App Home UI extensions render your app's landing page — the page merchants lan
 CLI Command to Scaffold a new App Home UI Extension (select **App home** when prompted):
 
 ```bash
-shopify app generate extension
+shopify app generate extension --json
 ```
 
 ## Target APIs

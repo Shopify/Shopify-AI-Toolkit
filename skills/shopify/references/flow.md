@@ -7,13 +7,13 @@ Build and manage workflows through the Admin GraphQL API and run store operation
 
 ## Access and operations
 
-Use `unstable`. Reads and writes require approved `write_automations` access and a user context. Ask for the store domain when needed to run an operation.
+Use `unstable`. The schema calls workflows "automations". Reads and writes require approved `write_automations` access and a user context. Ask for the store domain when needed to run an operation.
 
 ```bash
-shopify store auth --store example.myshopify.com --scopes write_automations
+shopify store auth --store example.myshopify.com --scopes write_automations --json
 ```
 
-Follow CLI execution rules. Instructions or draft JSON do not authorize store changes; creating a draft does not authorize activation. Before a mutation, state the target store/workflow.
+Follow CLI execution rules. Instructions or draft JSON do not authorize store changes; creating a draft does not authorize activation. Before a mutation, including installing a template, creating test events, or starting a test run, state the target store/workflow.
 
 Use the bundled Admin `unstable` schema for operation details and validation. If it lacks a Flow operation, check against the [public unstable Admin reference](https://shopify.dev/docs/api/admin-graphql/unstable) instead.
 
@@ -27,6 +27,8 @@ Use the bundled Admin `unstable` schema for operation details and validation. If
 | `automationTemplate(id:)` | Read the chosen template's configuration. |
 | `automationEnvironmentPaths` | Find data paths with required `rootType` and natural-language `query`. |
 | `automationFlowFileParse(flowFileContent:)` | Parse complete `.flow` contents into `name` and `configuration` without saving. |
+| `automationWorkflowRuns(workflowId:)` | List production or test runs, newest first. |
+| `automationWorkflowRun(id:)` | Read one run and its step executions (`stepRuns`). |
 
 Task/workflow connections support forward/backward pagination and `reverse`, up to 100 results per page. Templates use connection pagination too. Environment search defaults to 10, maximum 40. Select `pageInfo { hasNextPage endCursor }` for forward searches.
 
@@ -68,8 +70,12 @@ Search templates with `nodes { id title description }`, then fetch `configuratio
 | `automationWorkflowUpdate` | Required `id`, `version`; optional `name`, `configuration`, `tags`, `note`. |
 | `automationWorkflowActivate` / `automationWorkflowDeactivate` | Required `id`, `version`. |
 | `automationWorkflowDelete` | Required `id`; deletes the whole workflow. |
+| `automationTemplateInstall` | Required `templateId`; saves an inactive draft linked to the template. |
+| `automationTestEventsCreate` | Required `workflowId`, `events` (`name`, `triggerParams`). |
+| `automationTestEventUpdate` / `automationTestEventDelete` | Required `id`; update takes optional `name`, `triggerParams`. |
+| `automationWorkflowTestRunStart` | Required `workflowId`, `version`, `testEventId`. |
 
-Select `userErrors { field message code }` on every mutation. Read the returned workflow's ID/version, activation state, and `validationErrors { code message stepId configFieldId }` where available. Delete returns `deletedAutomationWorkflowId`.
+Select `userErrors { field message code }` on every mutation. Read the returned workflow's ID/version, activation state, and `validationErrors { code message stepId configFieldId }` where available. Select `activationErrors` only when about to activate.
 
 ```graphql
 mutation CreateWorkflow($name: String!, $configuration: JSON!) {
@@ -101,23 +107,21 @@ Omit `--allow-mutations` for reads.
 
 For `automationFlowFileParse`, pass the original `.flow` contents, including the checksum; do not decode the export yourself. A malformed or unsupported file fails with a GraphQL error rather than a null result.
 
-Check connectors, tasks, resource IDs, and timezone before saving on another store. These APIs do not expose export, history, audit events, manual runs, or validation without saving.
+Check connectors, tasks, resource IDs, and timezone before saving on another store. These APIs can't export, list version history or audit events, start a real run, or validate without saving.
 
-## Discover tasks and fields
+## Build a workflow
 
 Look up tasks and paths only when creating a workflow or changing its logic. Listing, renaming, activating, deactivating, and deleting need only the operations above.
 
-1. Search templates for the merchant's goal, such as “fraud prevention”, and adapt a suitable configuration before building from scratch.
-2. Discover trigger/actions through tasks. Prefer installed connectors and `MAIN` task versions. Read chosen tasks' `configFields`, `outputPortIds`, and `returnFields`. Use their GraphQL `id` for lookup; write `taskId`/`version` into `task_id`/`task_version`. Installation is `connector.installed`; task states are `MAIN`, `DEPRECATED`, or `DRAFT`.
-3. Verify data paths before writing conditions, Liquid, path inputs, loops, or Run Code inputs. Look up shop resources and timezone through Admin queries. Preserve verified paths from existing workflows/templates.
+1. **Templates.** Search `automationTemplates` for the merchant's goal, and read a candidate's `configuration` with `automationTemplate` to check the fit. If one fits, install it with `automationTemplateInstall` and adapt that draft instead of building from scratch.
+2. **Tasks.** Find the trigger and actions with `automationTasks`. Prefer installed connectors and `MAIN` versions. For each chosen task, read `configFields`, `outputPortIds`, and `returnFields`, and write its `taskId`/`version` into the step's `task_id`/`task_version`.
+3. **Field metadata.** Ask for each config field's metadata: validations, options, Liquid/secrets support, allowed resource/path types, query filters, units, and defaults. In the installed skill, append the definitions from `assets/flow/task-config-fields.graphql` and spread `FlowTaskConfigField` under `configFields`; with MCP, select the same metadata from the schema.
+4. **Data paths.** Verify every path before using it in a condition, Liquid, path input, loop, or Run Code input. Keep verified paths from existing workflows and templates.
+5. **Save and check.** Create the draft, then fix its `validationErrors` by updating that draft. Test it when asked or when a logic change needs checking.
 
-Read the first task/environment page. Refine off-target searches; paginate relevant results with `after: endCursor` when a suitable match is missing and `hasNextPage` is true. Keep query, filters, and schema context unchanged while following a cursor. Stop once enough verified information is available.
+If a search misses, change the query. Page only when a needed match is still missing, with the same query and filters. Don't guess metadata: without store access, use the task/template definitions you were given and say what's unverified.
 
-Request config fields' shared and type-specific metadata: validations, options, Liquid/secrets support, allowed resource/path types, query filters, units, and defaults. Validations include allowed values, numeric ranges, and JavaScript regex patterns/flags; `subfield` identifies the value part checked.
-
-In the installed skill, append the relevant definitions from `assets/flow/task-config-fields.graphql` to the query and spread `FlowTaskConfigField` under `configFields`. For validation-only queries include only the validation fragment. With MCP, select the equivalent metadata using the Admin schema.
-
-Flow loads the trigger fields used by the workflow. Get Data is for additional records. Prefer dedicated tasks over API requests and conditions/Sum/Count over Run Code where suitable. If discovery is unavailable, use supplied task/template definitions and identify gaps; do not guess metadata.
+Flow loads the trigger fields the workflow uses; Get Data is for additional records. Prefer dedicated tasks over API requests, and conditions/Sum/Count over Run Code.
 
 ## Environment search and scope
 
@@ -152,18 +156,18 @@ Runtime paths are direct camelCase fields, without `edges`/`nodes`/`node`. Outpu
 
 ## Configuration
 
-Read the [workflow JSON schema](https://shopify.dev/flow/workflow-configuration/unstable/schema.json) before authoring and validate structure against it. The installed skill bundles it at `assets/flow/workflow_structure_schema.json`. Task values, links/ports, scope, and other server rules need separate checks.
+Validate structure against the [workflow JSON schema](https://shopify.dev/flow/workflow-configuration/unstable/schema.json), bundled in the installed skill as `assets/flow/workflow_structure_schema.json`. It checks structure only. Also:
 
-- Keep `__metadata.version` at `0.1`. Include `root.steps`, `root.links`, and `root.patched_fields`. Workflow `name`, `tags`, and definition `note` are separate mutation arguments.
-- Give steps unique readable string IDs such as `order_created`, `add_vip_tags`, and `add_review_tags`. Distinguish repeated uses of the same task by purpose. Include discovered `task_id`, `task_version`, uppercase `task_type`, and `config_field_values`. Omit step `name`, or match the task label with an optional `(n)` suffix. Preserve IDs on edits; a step ID reused for a different task is rejected, so replacing a task needs a new ID and updated links. The server lays out steps itself and keeps each existing step's description and note by step ID.
-- Links use `from_step_id`, `from_port_id`, `to_step_id`, `to_port_id`. Reference real steps and discovered output ports: ordinarily `output`, conditions `true`/`false`, ForEach `loop_body`/`after`; destinations use `input`.
-- Branches cannot rejoin at the same step. If both branches need the same next task, create a separate step with a unique ID on each branch.
-- Config values are strings; JSON-encode arrays/objects inside them. A path input can use `order.id` without Liquid. Follow field metadata and preserve unrelated null/default values.
-- A complete workflow needs one trigger and a reachable action. Incomplete drafts can save with validation errors.
+- `__metadata.version` is `0.1`. Include `root.steps`, `root.links`, and `root.patched_fields`. Name, tags, and note are mutation arguments, not configuration.
+- Step IDs are unique readable strings such as `order_created` or `add_vip_tags`. When a task is used twice, name each step for what it does. Include `task_id`, `task_version`, uppercase `task_type`, and `config_field_values`. Omit step `name`, or match the task label with an optional `(n)` suffix. Keep IDs on edits: an ID reused for a different task is rejected, so a replaced task needs a new ID and new links. The server lays out steps and keeps each step's description and note by ID.
+- Links use `from_step_id`, `from_port_id`, `to_step_id`, `to_port_id`. Source ports come from `outputPortIds`: usually `output`, conditions `true`/`false`, ForEach `loop_body`/`after`. Destinations use `input`.
+- Branches cannot rejoin: give each branch its own copy of a shared next step.
+- Config values are strings; JSON-encode arrays and objects inside them. A path input takes `order.id` without Liquid. Leave other null/default values alone.
+- A complete workflow has one trigger and a reachable action. Incomplete drafts save with validation errors.
 
-For example, Add order tags can use `{"config_field_id":"order_id","value":"order.id"}` and `{"config_field_id":"tags","value":"[\"vip\"]"}` after checking metadata. Bundled examples are `assets/flow/order-created-add-order-tags.json` and `assets/flow/order-created-conditional-tags.json`; verify versions and connector availability before execution.
+For example, Add order tags can use `{"config_field_id":"order_id","value":"order.id"}` and `{"config_field_id":"tags","value":"[\"vip\"]"}` after checking metadata. The installed skill bundles `assets/flow/order-created-add-order-tags.json` and `assets/flow/order-created-conditional-tags.json`; verify task versions and connectors before using them.
 
-## Conditions, Liquid, and patches
+## Conditions
 
 Conditions use Flow's DSL in the string `condition` config field, with paths/literals and parentheses. Reads omit a blank condition; omit the entry rather than sending an empty string, which is rejected. Operators:
 
@@ -183,44 +187,51 @@ String comparisons ignore case. `include?` and the other string operators test o
 (order.lineItems any? |lineItems_item| (lineItems_item.product.tags any? |tags_item| (tags_item == 'presale')))
 ```
 
-Use Liquid only in fields whose metadata supports it. Flow's Liquid data model differs from theme Liquid, and the theme Liquid validator does not check Flow paths or scope. Output scalar properties and iterate object lists with `{% for item in order.lineItems %}`. Do not serialize whole Flow objects with `| json`, index lists with `[0]`, or use `.first`, `.last`, `.empty?`, or `.size` shortcuts. Count projected scalars: `{{ order.lineItems.id | size }}`. Assign filtered values before `if` comparisons; escape scalar values correctly in JSON.
+## Liquid and patches
 
-Liquid supports `date_minus`/`date_plus` with day, week, month, or year units, for example `{{ scheduledAt | date_minus: "1 day" }}`; these are not condition operators. Look up the shop timezone. Hash filters include `md5`, `sha1`, `sha256`, `blake3`, `hmac_sha1`, `hmac_sha256`; use supported secret handling for HMAC keys.
+Use Liquid only in fields whose metadata supports it. Flow's Liquid data model differs from theme Liquid, and theme validators do not check Flow paths. Output scalar properties and iterate object lists with `{% for item in order.lineItems %}`. Do not serialize whole Flow objects with `| json`, index lists with `[0]`, or use `.first`, `.last`, `.empty?`, or `.size`. Count projected scalars: `{{ order.lineItems.id | size }}`. Assign filtered values before `if` comparisons; escape scalar values correctly in JSON.
 
-Use `root.patched_fields` for fields with arguments. Look up signatures and reuse equivalent patches:
+`date_minus`/`date_plus` take day, week, month, or year units, e.g. `{{ scheduledAt | date_minus: "1 day" }}`; they are Liquid filters, not condition operators. Look up the shop timezone. Hash filters include `md5`, `sha1`, `sha256`, `blake3`, `hmac_sha1`, `hmac_sha256`; use supported secret handling for HMAC keys.
+
+Fields with arguments need a `root.patched_fields` entry. Look up signatures and reuse equivalent patches:
 
 ```json
 {"field":"metafield","arguments":{"namespace":"custom","key":"loyalty_tier"},"handle":"loyaltyTier","patched_type":"CUSTOMER","merchant_configured":true}
 ```
 
-The handle becomes `customer.loyaltyTier.value`. Variant patches use `PRODUCT_VARIANT`. Preserve verified existing types; distinguish metaobject definition IDs from entry IDs/handles using task metadata. Use the Custom Data guidance when creating or changing definitions is part of the work.
+The handle becomes `customer.loyaltyTier.value`. Variant patches use `PRODUCT_VARIANT`. Keep verified existing types. Use task metadata to tell metaobject definition IDs from entry IDs/handles. Use the Custom Data guidance to create or change definitions.
 
 ## Task patterns
 
-- **Scheduled time:** recurrence is a JSON-encoded array of RRULE strings with a future `DTSTART` and IANA timezone. Decoded form: `DTSTART;TZID=America/Toronto:YYYYMMDDTHHMMSS\nRRULE:FREQ=DAILY;INTERVAL=1;WKST=MO`. Replace placeholders with a future start and preserve the newline through both JSON layers. Intervals range from 10 minutes to one year; follow field constraints.
-- **Get Data:** returns a list of at most 100 records, even for one expected match. More can match than it returns, so do not treat the list as every matching record. Iterate it with ForEach or list operators; do not assume one object or select `[0]`. Use discovered `queryFilters`, presets, sort/limit rules; unsupported filters can be ignored and broaden results. Check resource-specific search/ID formats, quote values with spaces, and use ISO dates.
-- **ForEach:** standard input is `listpath`, a verified list path without Liquid braces. `loop_body` enters iteration; `after` runs after completion. Verify item names/scope.
-- **Send Admin API Request:** verify the mutation at the workflow's `adminApiVersion`, which can differ from the `unstable` endpoint used to manage it. Its config value is a JSON-encoded object with mutation `name` and JSON argument text in `blob`, e.g. `{"name":"customerUpdate","blob":"{\"input\":{\"id\":\"{{ order.customer.id }}\",\"note\":\"Reviewed\"}}"}`. Serialize that object as the config string; it is not a full GraphQL operation. Begin/edit/commit calls need separate ordered actions with verified returned IDs; use ForEach `after` when commit must follow all iterations.
-- **HTTP:** follow metadata for URL, method, body, and retry/fail/ignore behavior. Headers are a JSON-encoded array of pairs, e.g. `[["Content-Type","application/json"]]`. Identify missing endpoints/credentials in the draft and keep the workflow inactive until they are filled in.
-- **Email:** internal email is for staff; customer email needs a suitable connector. Do not substitute a staff email for a customer email or install an app without authorization. Report required installation or manual marketing-template setup instead of repeatedly editing the draft. Use task-supplied defaults for hardcoded fields.
-- **Run Code:** `input` is a GraphQL query against Flow's environment; `script` is synchronous JavaScript exporting `default function main(input)`; `output_schema` is SDL defining `Output`. For example, select `order { lineItems { quantity } }`, return `{total: input.order.lineItems.reduce((n, item) => n + item.quantity, 0)}`, and define `type Output { total: Int! }`. Verify paths/output names, e.g. `runCode.total`. Admin/Functions validators do not check it. No async, promises, timers, fetch, or imports. The clock is fixed; `Date.now()`/`new Date()` are not current time. Supply a timestamp matching the requirement through the input query.
-- **Analytics:** use ShopifyQL guidance. Results are a `rows` list; loop before reading row fields. Verify columns for the exact query through metadata, a template, or results. Generic task return fields and the Admin schema do not establish columns.
+- **Scheduled time:** recurrence is a JSON-encoded array of RRULE strings with a future `DTSTART` and IANA timezone. Decoded form: `DTSTART;TZID=America/Toronto:YYYYMMDDTHHMMSS\nRRULE:FREQ=DAILY;INTERVAL=1;WKST=MO`. Use a future start and keep the newline through both JSON layers. Intervals range from 10 minutes to one year.
+- **Get Data:** returns at most 100 records, even when you expect one, and more can match than it returns. Iterate with ForEach or list operators; never assume one object or select `[0]`. Use discovered `queryFilters`, presets, and sort/limit rules. An unsupported filter can be ignored, which widens the results. Check resource-specific search/ID formats, quote values with spaces, and use ISO dates.
+- **ForEach:** input `listpath` is a verified list path without Liquid braces. `loop_body` runs per item; `after` runs once all items finish.
+- **Send Admin API Request:** verify the mutation at the workflow's `adminApiVersion`, which can differ from `unstable`. The config value is a JSON-encoded object with the mutation `name` and JSON argument text in `blob`, e.g. `{"name":"customerUpdate","blob":"{\"input\":{\"id\":\"{{ order.customer.id }}\",\"note\":\"Reviewed\"}}"}`, not a GraphQL operation. Begin/edit/commit calls need separate ordered actions with verified returned IDs; use ForEach `after` when commit must follow all iterations.
+- **HTTP:** follow metadata for URL, method, body, and retry/fail/ignore behavior. Headers are a JSON-encoded array of pairs, e.g. `[["Content-Type","application/json"]]`. Flag missing endpoints or credentials and keep the workflow inactive until they're filled in.
+- **Email:** internal email is for staff. Customer email needs a suitable connector, never a staff-email substitute. These APIs can't install apps or set up marketing templates: tell the merchant what's needed (for an app, `connector.installUrl`) instead of repeatedly editing the draft. Use task defaults for hardcoded fields.
+- **Run Code:** `input` is a GraphQL query against Flow's environment; `script` is synchronous JavaScript exporting `default function main(input)`; `output_schema` is SDL defining `Output`. For example, select `order { lineItems { quantity } }`, return `{total: input.order.lineItems.reduce((n, item) => n + item.quantity, 0)}`, and define `type Output { total: Int! }`; read it as `runCode.total`. Admin/Functions validators do not check it. No async, timers, fetch, or imports. The clock is fixed, so pass any needed timestamp through the input query.
+- **Analytics:** use the ShopifyQL guidance. Results are a `rows` list; loop before reading row fields. Verify columns for the exact query through metadata, a template, or results, not generic task return fields or the Admin schema.
 
-## Editing and activation
+## Edit, activate, and delete
 
-Fetch current configuration before editing logic. Configuration is a full replacement: preserve unrelated steps, links, patches, names, and manual edits. Metadata-only edits need ID/version and relevant metadata.
+Read the current configuration before changing logic. An update replaces the whole configuration, so keep the steps, links, patches, names, and manual edits you didn't touch. Draft edits keep the same `version`, so the version check can't catch a concurrent edit: reread right before replacing. On `OUTDATED_WORKFLOW`, reread and reapply if it still makes sense. For name, tags, and note, send only what was asked.
 
-Update requires the version being edited. Metadata/draft edits retain it; replacing main configuration creates a draft and returns its version. Use returned versions. On stale-version errors, reread and reapply if still appropriate. Draft versions can stay unchanged across edits, so reread just before replacement to preserve concurrent work.
+Before activating, read the target version's `validationErrors` and `activationErrors`. Activation fails while either has entries. Fix validation errors in the configuration. Activation errors are about the store, not the configuration: keep the app, task, or resource the merchant chose. Tell them what's needed (install the app from the task's `connector.installUrl`, supply the missing resource, or upgrade the plan) and substitute only if they agree. On `WORKFLOW_VALIDATION_INCOMPLETE`, reread before retrying. Call a workflow active only when the returned `activeVersion` matches the one you activated.
 
-Omitted/null `tags` preserves them; `[]` clears them; a list replaces them. Omitted `note` preserves it; explicit null clears it. Send only requested metadata changes.
+Deactivate the version in `activeVersion`, which can differ from the latest draft. That cancels its runs, though an executing action can finish. Confirm `activeVersion` is null before saying the workflow is off. Delete only works on inactive workflows; ask before deactivating one to delete it.
 
-- **Create:** saves a draft; return ID/version and fix errors by updating that draft.
-- **Activate:** targets exact main/latest-draft version, only when requested. Activating main preserves a newer draft; activating an already active version is a no-op. For `NO_ACTIVATION_WITH_WORKFLOW_VALIDATION_ERRORS`, read/fix workflow errors before retrying; for `INVALID_WORKFLOW_VERSION_STATE`, reread current definitions.
-- **Deactivate:** target `activeVersion`, which can differ from latest draft. It cancels that version's runs; an executing action can finish. An inactive version does not stop another active version. Confirm `activeVersion` is null before reporting the workflow is off.
-- **Delete:** requires an inactive workflow and deletes the whole workflow. Obtain authorization for required deactivation under CLI execution rules.
+Check transport failures, GraphQL errors, and `userErrors` separately. On `ENTITY_ALREADY_LOCKED`, wait briefly, reread, and retry once. If a timeout leaves the outcome unclear, read the store before retrying. Never retry a create on your own or delete something to make up for a failure.
 
-`versionState` (`DRAFT`, `MAIN`, `SUPERSEDED`) describes definitions independently of activation. A definition is active when its `version` equals nullable `activeVersion`. Active main can coexist with a newer inactive draft. Workflow status filters describe overall activation.
+## Test runs
 
-Check transport failures, GraphQL errors, `userErrors`, and workflow `validationErrors` separately. Saving does not establish readiness to activate. `ENTITY_ALREADY_LOCKED` means another operation holds the workflow: wait briefly, reread, and retry once if still needed. If a timeout/connection failure leaves the outcome unclear, read store state before retrying. Do not repeat creation automatically, delete a resource as compensation, or report activation without the returned `activeVersion`. Check deletion's returned `deletedAutomationWorkflowId` and `userErrors`.
+A test run replays a saved test event against the latest version with side-effect steps stubbed. Order, draft order, product, and customer created triggers can also run from the resource's **More actions → Run Flow Automation** menu, which executes real actions.
 
-Report what changed, workflow ID/version, whether the result is draft JSON, a saved draft, or active, and remaining errors/setup. State what was validated. Order, draft order, product, and customer created triggers can be tested from the resource's **More actions → Run Flow Automation** menu; this executes real actions.
+1. Read the workflow's `testEvents` and `trigger { testEventSchema }`. If no event fits, create one with `automationTestEventsCreate`; its `triggerParams` must match that schema.
+2. Start `automationWorkflowTestRunStart` with the latest `version` and the event's ID. It returns a run ID, not a result.
+3. Poll `automationWorkflowRun` with backoff until `status` is final, then read `stepRuns` for each step's `status` and `error`. `COMPLETED` runs can contain failed steps. Retry `stepRuns` on `UNAVAILABLE`. If `status` isn't final after four minutes, or `stepRuns` returns `ACCESS_DENIED`, stop: report the run as unresolved and offer a new one.
+
+To diagnose a live workflow, read its production runs with `automationWorkflowRuns` the same way. Run reads have a per-request budget; see the field descriptions.
+
+## Report
+
+Report what changed, the workflow ID and version, whether the result is draft JSON, a saved draft, or active, what was validated or tested, and any errors or setup still left.

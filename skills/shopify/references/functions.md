@@ -49,17 +49,17 @@ Think about all the steps required to generate a Shopify function:
 
 1. Search developer documentation for relevant examples in the user's chosen language and follow them carefully.
 1. Think about what I am trying to do and choose the appropriate Function API.
-1. To create a new function, run `shopify app generate extension --template <api_lowercase_and_underscore> --flavor <rust|vanilla-js|typescript> --name=<function_name>`. Assume the Shopify CLI is installed globally as `shopify`.
+1. To create a new function, run `shopify app generate extension --template <api_lowercase_and_underscore> --flavor <rust|vanilla-js|typescript> --name=<function_name> --json`. Assume the Shopify CLI is installed globally as `shopify`.
 1. Then think about which targets I want to customize.
 1. For each target, decide which fields to fetch from the GraphQL input object. Read the function folder's schema.graphql, if present, for the available fields and types.
 1. Plan the Rust, JavaScript, or TypeScript function logic.
 1. Match the return value to the schema's `FunctionResult` object shape.
 1. Make sure to include a src/main.rs if you are writing a Rust function.
-1. Verify the build with `shopify app function build` inside the function folder.
-1. Test with an input JSON: `shopify app function run --input=input.json --export=<export_name>` inside the function folder. The export name is the target's `export` field in shopify.extension.toml.
-1. After creating an app or adding or changing an app extension in a local project, run `shopify app dev` to test the changes in a development store. Follow the command output to continue.
+1. Verify the build with `shopify app function build --json` inside the function folder.
+1. Test with an input JSON: `shopify app function run --input=input.json --export=<export_name> --json` inside the function folder. The export name is the target's `export` field in shopify.extension.toml.
+1. After creating an app or adding or changing an app extension in a local project, run `shopify app dev --json` to test the changes in a development store. Follow the command output to continue.
 
-IMPORTANT: DO NOT DEPLOY the function for the user. Never ever ever run `shopify app deploy`.
+IMPORTANT: Never deploy the function for the user.
 
 ## Naming Conventions
 
@@ -111,7 +111,7 @@ Some function type supports multiple "targets" or entry points within the same s
 
 If a user wants to know how to build a Shopify function make sure to follow this structure:
 
-1. example of the shopify cli command `shopify app generate extension --template <api_lowercase_and_underscore> --flavor <rust|vanilla-js|typescript>`
+1. Show the scaffold command above with the chosen template, flavor, and function name.
 1. example of function logic in Rust, Javascript, or Typescript. This logic has to use the input data fetched by the GraphQL query. Include tests. This is a MUST. Include file names. **If the function type supports multiple targets, provide code and tests for each target.**
 1. example of GraphQL query to fetch input data. The query name must follow the naming convention of the target `RunInput` as an example for JavaScript implementations and must be Input for Rust implementations. Include file names. **If the function type supports multiple targets, provide a query for each target.**
 1. example of JSON input returned by the GraphQL query. Make sure that every field mentioned by the GraphQL query has a matching value in the JSON input. **If the function type supports multiple targets, provide sample input JSON for each target.**
@@ -328,6 +328,6 @@ Ensure examples follow best practices, correct enum usage, and proper handling o
 
 ### Always use Shopify CLI
 
-- **CLI:** ALWAYS use Shopify CLI to scaffold and manage functions. Never hand-roll files. Key commands: `shopify app generate extension`, `shopify app function build`, `shopify app function run`, `shopify app function schema`, `shopify app function typegen`.
+- **CLI:** ALWAYS use Shopify CLI to scaffold and manage functions. Never hand-roll files. Key commands: `shopify app generate extension --json`, `shopify app function build --json`, `shopify app function run --json`, `shopify app function schema --json`, `shopify app function typegen --json`.
 - For CLI installation, setup, upgrade, or troubleshooting, use `use-shopify-cli`.
-- **Run logs:** Search production runs in Dev Dashboard **Logs** (30-day retention). No public API or export exists. CLI logs and replay cover development and Shopify Plus sandbox stores only. Copy production input into `shopify app function run`.
+- **Run logs:** Search production runs in Dev Dashboard **Logs** (30-day retention). No public API or export exists. CLI logs and replay cover development and Shopify Plus sandbox stores only. Copy production input into `shopify app function run --json`.

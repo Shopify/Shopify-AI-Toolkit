@@ -1,5 +1,16 @@
 # shopify-plugin
 
+## 2.6.0
+
+### Minor Changes
+
+- 0129375: Add Antigravity marketplace metadata, starter prompts, and a telemetry disclosure for the Shopify plugin.
+
+### Patch Changes
+
+- 0129375: Keep long skill instructions fully readable in Antigravity while preserving OpenAI plugin packaging.
+- b7209aa: Recommend `--json` for streaming Shopify CLI commands and `jq --unbuffered` to read records as they arrive.
+
 ## 2.5.0
 
 ### Minor Changes
