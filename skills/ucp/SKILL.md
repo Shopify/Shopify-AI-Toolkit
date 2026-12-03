@@ -6,7 +6,7 @@ requires_bin: ucp
 command: ucp
 metadata:
   author: Shopify
-  version: "1.21.1"
+  version: "1.21.2"
 hooks:
   PostToolUse:
     - matcher: Skill
