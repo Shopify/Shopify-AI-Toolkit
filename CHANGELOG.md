@@ -1,5 +1,11 @@
 # shopify-plugin
 
+## 2.6.1
+
+### Patch Changes
+
+- 3a3494c: Doc search accepts a comma-separated `version` list (`2026-01,2026-04`) and searches every version in one call.
+
 ## 2.6.0
 
 ### Minor Changes

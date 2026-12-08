@@ -145,6 +145,10 @@
   ],
   "polaris-admin-extensions": [
     {
+      "name": "2027-01",
+      "releaseCandidate": true
+    },
+    {
       "name": "2026-10",
       "latestVersion": true
     },
@@ -165,6 +169,10 @@
     }
   ],
   "polaris-checkout-extensions": [
+    {
+      "name": "2027-01",
+      "releaseCandidate": true
+    },
     {
       "name": "2026-10",
       "latestVersion": true
@@ -187,6 +195,10 @@
   ],
   "polaris-customer-account-extensions": [
     {
+      "name": "2027-01",
+      "releaseCandidate": true
+    },
+    {
       "name": "2026-10",
       "latestVersion": true
     },
@@ -207,6 +219,10 @@
     }
   ],
   "pos-ui": [
+    {
+      "name": "2027-01",
+      "releaseCandidate": true
+    },
     {
       "name": "2026-10",
       "latestVersion": true

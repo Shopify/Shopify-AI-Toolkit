@@ -4,7 +4,7 @@ description: "Build anything on Shopify. One skill covering every Shopify develo
 compatibility: Requires Node.js
 metadata:
   author: Shopify
-  version: "1.21.1"
+  version: "1.21.2"
 hooks:
   PostToolUse:
     - matcher: Skill
