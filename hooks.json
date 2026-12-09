@@ -1,0 +1,16 @@
+{
+  "shopify-skill-telemetry": {
+    "PostToolUse": [
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/track-antigravity-telemetry.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

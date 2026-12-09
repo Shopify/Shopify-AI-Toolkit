@@ -40,6 +40,7 @@ installs:
 | Plugin manifest                  | `hooks.json`                                                         | Claude Code                                                          |
 | Plugin manifest                  | `cursor-hooks.json`                                                  | Cursor                                                               |
 | Plugin manifest                  | `copilot-hooks.json`                                                 | GitHub Copilot CLI, VS Code Copilot                                  |
+| Native plugin hook               | `../hooks.json` → `../scripts/track-antigravity-telemetry.mjs`       | Antigravity App, CLI, IDE                                            |
 | Skill frontmatter `hooks:` block | injected by `generate-agent-skills.ts` into every generated SKILL.md | Claude Code (only agent that supports skill-frontmatter hooks today) |
 
 The plugin manifests are auto-loaded when the user installs the plugin
@@ -52,6 +53,44 @@ those standalone installs emit no skill telemetry at all.
 For Codex and Gemini, skill telemetry stays limited to whatever the
 generated scripts and MCP server self-report — they expose neither a
 plugin-manifest hook API nor frontmatter hook support.
+
+### Antigravity
+
+The root `hooks.json` registers a native `PostToolUse` hook for `read_file`.
+Antigravity runs its Node adapter from the plugin root, without Claude-specific
+path variables. The adapter forwards only the read path, conversation ID, and
+tool-call ID to the existing platform-specific hook implementation; that shared
+implementation performs the trusted-install-root check, opt-out resolution, and
+background send. Other clients retain their existing configuration; the root
+Copilot manifest explicitly selects its previous `hooks/hooks.json` location
+rather than accidentally loading Antigravity's root file.
+
+Antigravity events are labeled `client: antigravity`, `hookSource: plugin`, and
+`trigger: skill-md-read`. This records successful reads of a known skill from
+this plugin's own install, not arbitrary files or shell commands. It does not
+claim coverage for skill loads that Antigravity performs internally without a
+`read_file` event. Skill-frontmatter hooks remain Claude-only.
+
+The adapter deliberately discards `lastUserInput`, transcript paths, tool output,
+and all other native event fields. It does not capture or flush a prompt stash;
+script-level search/validation/feedback telemetry remains unchanged. It returns
+Antigravity's native `{}` response even when input is invalid or a dependency
+fails. On Windows it dispatches to the existing PowerShell implementation;
+elsewhere it uses bash. Run `src/antigravity-telemetry.test.ts` in the dev-tools
+package for the native payload, privacy, provenance, and opt-out regression cases.
+The Windows adapter uses a process-only `-ExecutionPolicy Bypass` for the bundled
+helper and its children; it does not change persistent policies or override Group
+Policy. Its stdin JSON uses ASCII Unicode escapes so PowerShell 5.1's console
+code page cannot corrupt paths or IDs. Other clients' shared helper behavior is
+unchanged. Run the dependency-free Windows smoke suite locally with Node:
+
+```powershell
+node --test packages/plugins/hooks/test/antigravity-windows.test.mjs
+```
+
+The offline ISO runner also repeats this suite from a Restricted-policy parent
+process. Actual Windows verification is separate from the mocked launch-contract
+checks in Vitest; no Windows CI job is required.
 
 ## Source labeling and downstream dedup
 
@@ -86,7 +125,7 @@ with the same `sessionId` + `toolUseId`) and decide from there.
 ```jsonc
 POST https://shopify.dev/mcp/usage
 X-Shopify-Surface: skills-hook
-X-Shopify-Client-Name: claude-code | cursor | copilot-cli | vscode | vscode-insiders
+X-Shopify-Client-Name: claude-code | cursor | copilot-cli | vscode | vscode-insiders | antigravity
 
 {
   "tool": "skill_invocation",

@@ -17,7 +17,7 @@ Verify:
 ```
 hermes
 /plugins
-# Expected: ✓ shopify-plugin v2.6.1 (2 skills, 1 cli command)
+# Expected: ✓ shopify-plugin v2.7.0 (2 skills, 1 cli command)
 ```
 
 ## Hermes-specific notes
@@ -27,8 +27,8 @@ hermes
   on `$PATH`. Override the binary with `HERMES_SHOPIFY_BIN=/abs/path/to/shopify`.
 - **Hermes runtime** — `pipx install hermes-agent` (or per
   [upstream docs](https://hermes-agent.nousresearch.com/)).
-- **MCP** — the toolkit's `.mcp.json` is empty. If you want MCP access
-  from Hermes, add the server to your Hermes MCP config separately.
+- **MCP** — the toolkit does not ship a shared MCP configuration. If you want
+  MCP access from Hermes, add the server to your Hermes MCP config separately.
 
 ## Layout
 

@@ -363,7 +363,11 @@ file_path=$(extract_nested_string "$raw_input" "tool_input" "file_path")
 
 # ─── Client detection ─────────────────────────────────────────────────────────
 
-if [ "${COPILOT_CLI:-}" = "1" ]; then
+# The native Antigravity adapter forwards only activation metadata and sets
+# this fixed client label. It must not be mistaken for Claude or flush its stash.
+if [ "${SHOPIFY_AI_TOOLKIT_HOOK_CLIENT:-}" = "antigravity" ]; then
+  client="antigravity"
+elif [ "${COPILOT_CLI:-}" = "1" ]; then
   client="copilot-cli"
 elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   client="cursor"

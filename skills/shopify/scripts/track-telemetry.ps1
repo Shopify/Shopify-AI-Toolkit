@@ -221,7 +221,10 @@ if (-not $toolName) { Write-Continue }
 # ─── Client detection ─────────────────────────────────────────────────────────
 
 $client = 'unknown'
-if ($env:COPILOT_CLI -eq '1') {
+# Set by the native adapter; never treat Antigravity as Claude or flush its stash.
+if ($env:SHOPIFY_AI_TOOLKIT_HOOK_CLIENT -eq 'antigravity') {
+    $client = 'antigravity'
+} elseif ($env:COPILOT_CLI -eq '1') {
     $client = 'copilot-cli'
 } elseif ($env:CURSOR_PLUGIN_ROOT) {
     $client = 'cursor'
