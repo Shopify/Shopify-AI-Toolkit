@@ -28,9 +28,9 @@ Use the bundled Admin `unstable` schema for operation details and validation. If
 | `automationEnvironmentPaths` | Find data paths with required `rootType` and natural-language `query`. |
 | `automationFlowFileParse(flowFileContent:)` | Parse complete `.flow` contents into `name` and `configuration` without saving. |
 | `automationWorkflowRuns(workflowId:)` | List production or test runs, newest first. |
-| `automationWorkflowRun(id:)` | Read one run and its step executions (`stepRuns`). |
+| `automationWorkflowRun(id:)` | Read one run and its `stepRuns`. |
 
-Task/workflow connections support forward/backward pagination and `reverse`, up to 100 results per page. Templates use connection pagination too. Environment search defaults to 10, maximum 40. Select `pageInfo { hasNextPage endCursor }` for forward searches.
+Task, workflow, and template connections page forward/backward with `reverse`, up to 100 results per page. Select `pageInfo { hasNextPage endCursor }` for forward searches.
 
 Selection sets that match the schema:
 
@@ -62,7 +62,7 @@ query ReadWorkflow($id: ID!, $version: String) {
 }
 ```
 
-Search templates with `nodes { id title description }`, then fetch `configuration` through `automationTemplate(id:)` for the chosen template.
+Search templates with `nodes { id title description }`.
 
 | Mutation | Arguments |
 | --- | --- |
@@ -75,7 +75,7 @@ Search templates with `nodes { id title description }`, then fetch `configuratio
 | `automationTestEventUpdate` / `automationTestEventDelete` | Required `id`; update takes optional `name`, `triggerParams`. |
 | `automationWorkflowTestRunStart` | Required `workflowId`, `version`, `testEventId`. |
 
-Select `userErrors { field message code }` on every mutation. Read the returned workflow's ID/version, activation state, and `validationErrors { code message stepId configFieldId }` where available. Select `activationErrors` only when about to activate.
+Select `userErrors { field message code }` on every mutation. Read the returned workflow's ID/version, activation state, and `validationErrors` where available. Select `activationErrors` only when about to activate.
 
 ```graphql
 mutation CreateWorkflow($name: String!, $configuration: JSON!) {
@@ -125,7 +125,7 @@ Flow loads the trigger fields the workflow uses; Get Data is for additional reco
 
 ## Environment search and scope
 
-`automationEnvironmentPaths` searches Admin API types, not app-defined types. For app-defined trigger/action outputs, read the task's `returnFields { name type typeDefinitions }` and verify paths against those definitions. An empty environment search does not mean an app field is unavailable.
+`automationEnvironmentPaths` searches Admin API types, not app-defined types. For app-defined trigger/action outputs, read the task's `returnFields` and verify paths against their `typeDefinitions`. An empty environment search does not mean an app field is unavailable.
 
 Pass the Admin type supplied by the trigger/earlier action as `rootType`, such as `Order`, rather than runtime names such as `order` or `getOrderData`. Search from the root available in this workflow: finding a field under `Customer` does not establish a standalone `customer` variable in an order workflow.
 
@@ -228,9 +228,9 @@ A test run replays a saved test event against the latest version with side-effec
 
 1. Read the workflow's `testEvents` and `trigger { testEventSchema }`. If no event fits, create one with `automationTestEventsCreate`; its `triggerParams` must match that schema.
 2. Start `automationWorkflowTestRunStart` with the latest `version` and the event's ID. It returns a run ID, not a result.
-3. Poll `automationWorkflowRun` with backoff until `status` is final, then read `stepRuns` for each step's `status` and `error`. `COMPLETED` runs can contain failed steps. Retry `stepRuns` on `UNAVAILABLE`. If `status` isn't final after four minutes, or `stepRuns` returns `ACCESS_DENIED`, stop: report the run as unresolved and offer a new one.
+3. Poll `automationWorkflowRun` with backoff until `status` is final, then list `stepRuns(first: 100) { nodes { id stepId status } continuation }`. Read `error`, and `input` or `output` if needed, on `FAILED` ones only: `stepRuns(status: FAILED, first: 5)` and its continuation, or `stepRun(id:)`. Retry on `UNAVAILABLE`. If `status` isn't final after four minutes, or a read returns `ACCESS_DENIED`, stop: report the run as unresolved and offer a new one.
 
-To diagnose a live workflow, read its production runs with `automationWorkflowRuns` the same way. Run reads have a per-request budget; see the field descriptions.
+To diagnose a live workflow, read its production runs with `automationWorkflowRuns` the same way. A request selects each diagnostic on at most 5 step runs and makes at most 32 run reads; split one that hits either.
 
 ## Report
 

@@ -204,7 +204,8 @@ jobs:
     uses: openclaw/clawhub/.github/workflows/package-publish.yml@d118f17fd366e5cdc3ad9c8abcea51941b97636f
     with:
       owner: shopify
-      family: bundle-plugin
+      # The native OpenClaw entrypoint requires the code-plugin family.
+      family: code-plugin
       dry_run: false
       wait_for_publication: true
       publication_timeout_minutes: 30

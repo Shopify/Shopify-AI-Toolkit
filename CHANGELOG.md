@@ -1,5 +1,15 @@
 # shopify-plugin
 
+## 2.7.0
+
+### Minor Changes
+
+- ed84fd9: Add native Antigravity skill-activation telemetry with opt-outs, Windows compatibility, and tighter activation guidance.
+
+### Patch Changes
+
+- 105da9c: Restore ClawHub publishing for the Shopify AI Toolkit's native OpenClaw plugin.
+
 ## 2.6.1
 
 ### Patch Changes
