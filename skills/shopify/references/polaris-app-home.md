@@ -225,7 +225,11 @@ Refer to the developer documentation to find all valid values for a prop. Ensure
   alt="Product"
   size="small"
 ></s-thumbnail>
-<s-icon type="info" interestFor="my-tip"></s-icon
+<s-clickable
+  accessibilityLabel="More information"
+  interestFor="my-tip"
+  inlineSize="20px"
+  ><s-icon type="info"></s-icon></s-clickable
 ><s-tooltip id="my-tip">Hover for info</s-tooltip>
 <s-unordered-list
   ><s-list-item>Item A</s-list-item
@@ -238,6 +242,8 @@ Refer to the developer documentation to find all valid values for a prop. Ensure
   placeholder="https://..."
 ></s-url-field>
 ```
+
+To give an icon a tooltip, put the `s-icon` in an `s-clickable` with an `accessibilityLabel` and the `interestFor`, as the example above does. Do not put `interestFor` on the `s-icon` itself: keyboard and screen reader users cannot reach that tooltip. An `s-clickable` fills the width of its container by default, so give it the icon's size as its `inlineSize` every time: `20px` for a base icon, `16px` for a small one.
 
 ## `s-grid` vs. inline `s-stack`
 

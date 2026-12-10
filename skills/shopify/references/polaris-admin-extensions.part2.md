@@ -5,6 +5,7 @@ directory — `polaris-admin-extensions.md` — and you should read the ones rel
 
 ---
 ```html
+<s-stack direction="inline" justifyContent="space-between" alignItems="center" alignContent="start" gap="base" rowGap="large" columnGap="base" padding="base" background="subdued"><s-text>Item 1</s-text><s-text>Item 2</s-text></s-stack>
 <s-switch accessibilityLabel="Toggle" checked defaultChecked details="Enable feature" error="Required" label="Active" required name="active" disabled value="on" labelAccessibilityVisibility="exclusive"></s-switch>
 <s-table loading paginate hasPreviousPage hasNextPage variant="auto"><s-table-header-row><s-table-header listSlot="primary">Product</s-table-header><s-table-header listSlot="labeled" format="currency">Price</s-table-header></s-table-header-row><s-table-body><s-table-row clickDelegate="first-cell"><s-table-cell>Blue T-Shirt</s-table-cell><s-table-cell>$29.99</s-table-cell></s-table-row></s-table-body></s-table>
 <s-text accessibilityVisibility="visible" dir="ltr" color="subdued" type="strong" tone="success" fontVariantNumeric="tabular-nums" interestFor="text-tip">Styled text</s-text>
@@ -15,6 +16,8 @@ directory — `polaris-admin-extensions.md` — and you should read the ones rel
 <s-unordered-list><s-list-item>Item A</s-list-item><s-list-item>Item B</s-list-item></s-unordered-list>
 <s-url-field name="website" value="https://example.com" defaultValue="https://" disabled label="Website" labelAccessibilityVisibility="exclusive" placeholder="https://example.com" readOnly required error="Invalid URL" details="Store URL" autocomplete="url" maxLength="2000" minLength="10"></s-url-field>
 ```
+
+To give an icon a tooltip, put the `s-icon` in an `s-clickable` with an `accessibilityLabel` and the `interestFor`, as the example above does. Do not put `interestFor` on the `s-icon` itself: keyboard and screen reader users cannot reach that tooltip. An `s-clickable` fills the width of its container by default, so give it the icon's size as its `inlineSize` every time: `20px` for a base icon, `16px` for a small one.
 
 ## Web component imports (all versions except 2025-07)
 

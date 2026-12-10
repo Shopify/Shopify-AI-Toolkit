@@ -4,7 +4,7 @@ description: "Build on Shopify: Flow workflows, Use Shopify CLI, Admin API, Shop
 compatibility: Requires Node.js
 metadata:
   author: Shopify
-  version: "1.21.4"
+  version: "1.21.5"
 hooks:
   PostToolUse:
     - matcher: Skill

@@ -194,7 +194,8 @@ Refer to the developer documentation to find all valid values for a prop. Ensure
 <s-function-settings id="my-settings"><s-number-field label="Min order" name="minAmount" min={0}></s-number-field></s-function-settings>
 <s-grid gridTemplateColumns="1fr 2fr" gridTemplateRows="auto" alignItems="center" justifyItems="start" placeItems="center" alignContent="start" justifyContent="space-between" placeContent="center" gap="base" rowGap="large" columnGap="base" padding="base" background="subdued"><s-grid-item gridColumn="1 / 3" gridRow="1" padding="base">Col 1</s-grid-item><s-grid-item>Col 2</s-grid-item></s-grid>
 <s-heading accessibilityRole="presentation" accessibilityVisibility="visible" lineClamp="2">Page Title</s-heading>
-<s-icon type="cart" tone="success" color="base" size="base" interestFor="cart-tip"></s-icon>
+<s-icon type="cart" tone="success" color="base" size="base"></s-icon>
+<s-clickable accessibilityLabel="Shipping details" interestFor="ship-tip" inlineSize="20px"><s-icon type="info"></s-icon></s-clickable><s-tooltip id="ship-tip">Ships in 2 business days</s-tooltip>
 <s-image src="https://example.com/product.jpg" srcSet="img-1x.jpg 1x, img-2x.jpg 2x" sizes="(max-width: 600px) 100vw, 50vw" alt="Product" loading="lazy" accessibilityRole="presentation" inlineSize="100%" aspectRatio="16/9" objectFit="cover" border="base" borderColor="base" borderRadius="base" borderStyle="solid" borderWidth="base"></s-image>
 <s-link accessibilityLabel="Docs" command="--show" commandFor="help-modal" interestFor="link-tip" download="report.csv" href="https://shopify.dev" lang="en" target="_self" tone="auto">Shopify Docs</s-link>
 <s-menu id="actions-menu" accessibilityLabel="Product actions"><s-button variant="tertiary" icon="edit">Edit</s-button><s-button variant="tertiary" icon="delete" tone="critical">Delete</s-button></s-menu>
@@ -210,5 +211,4 @@ Refer to the developer documentation to find all valid values for a prop. Ensure
 <s-section accessibilityLabel="Details" heading="Product details" padding="base">Content</s-section>
 <s-select disabled name="status" value="active" details="Pick status" error="Required" label="Status" labelAccessibilityVisibility="exclusive" placeholder="Select status" required icon="product"><s-option-group disabled label="States"><s-option value="active" disabled selected defaultSelected>Active</s-option><s-option value="draft">Draft</s-option></s-option-group></s-select>
 <s-spinner accessibilityLabel="Loading products" size="base"></s-spinner>
-<s-stack direction="inline" justifyContent="space-between" alignItems="center" alignContent="start" gap="base" rowGap="large" columnGap="base" padding="base" background="subdued"><s-text>Item 1</s-text><s-text>Item 2</s-text></s-stack>
 ```

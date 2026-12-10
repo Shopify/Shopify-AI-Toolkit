@@ -1,5 +1,12 @@
 # shopify-plugin
 
+## 2.7.2
+
+### Patch Changes
+
+- a664520: Preserve captured World instruction edits in Tangle evaluations and support snapshots of pre-migration PRs.
+- a664520: Refresh World-authored instructions through reviewed sync PRs, including explicit Node invocation for catalog imports.
+
 ## 2.7.1
 
 ### Patch Changes
