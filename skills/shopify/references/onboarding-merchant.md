@@ -52,8 +52,18 @@ Apply this branch when the merchant mentions mock.shop or a reference/example st
 
 ### Explore and select a reference
 
-- Fetch `https://mock.shop/llms.txt` as the authoritative live directory and verify that it returned a usable store list before presenting choices. Do not hardcode a store list or assume how many entries it currently contains.
-- If the merchant already named or linked a store, extract and retain its `{store}` subdomain. Otherwise, use the live directory to shortlist reference stores whose products and catalog shape fit the merchant's business, then let them choose. If the directory is unavailable, say that discovery is temporarily unavailable and ask for a mock.shop subdomain; do not invent stores or substitute another endpoint as a directory.
+- Prefer `find-mock-shop-catalogs` when available. For direct discovery, send JSON with `Content-Type: application/json` and no credentials to `POST https://mock.shop/api/public/graphql`. Pass the merchant's product description as the `query` variable:
+
+  ```graphql
+  query FindCatalogs($query: String!) {
+    shopDirectory {
+      search(query: $query, limit: 3) { subdomain name shortDescription categories }
+    }
+  }
+  ```
+
+- Shortlist only relevant entries from `data.shopDirectory.search`. If none fit, try a broader product description or ask what else the merchant sells. If the merchant supplies a mock.shop subdomain or link, look it up directly with `query FindCatalog($subdomain: String!) { shopDirectory { shop(subdomain: $subdomain) { subdomain name shortDescription } } }` at the same endpoint. Use the returned subdomain. If the lookup returns null, ask them to check the handle.
+- If the request fails or GraphQL returns errors, offer to retry. On `SEARCH_UNAVAILABLE`, a merchant with a known subdomain can still use the exact lookup. Present only verified catalogs.
 - Show a browser-ready preview at `https://{store}.hydrogen.mock.shop`, identify the selected subdomain, and confirm the merchant wants that reference before copying anything.
 - For a developer who only wants auth-free Storefront API test data, stop here and point them to `POST https://{store}.mock.shop/api`. Do not create a Shopify store unless they also ask for one.
 
@@ -127,7 +137,7 @@ After the preview store is created:
 
 - When the merchant is ready to view the store, run `shopify store open --store <store-domain> --json` yourself; never give them the command. Open each store once, then reuse its existing tab and follow the automatic refresh step in "Edit the store's design" after theme changes. Reopen only if they ask, the link expired, or the first launch failed.
 - Lead with a short success confirmation.
-- Fetch `https://mock.shop/llms.txt` and put two or three reference stores that fit the merchant's business directly in the next steps, each with what it sells, so they can pick one in their next message. Do not make them ask for the offer first, and do not list generic setup chores ahead of it.
+- Use “Explore and select a reference” to put up to three matching catalogs directly in the next steps. Describe what each sells so the merchant can pick one in their next message. Do not make them ask for the offer first, and do not list generic setup chores ahead of it.
 - Summarize the store details in merchant language.
 - Keep the `saveUrl` that `shopify store info --json` returned; that is the direct save/account-claim link for this specific store. The creation output never includes it.
 - Do not foreground backend-only fields such as `access_url`, `preview_url`, `storefront_preview_url`, or other storefront-preview URLs when `store.storefrontUrl` is available.
@@ -189,6 +199,4 @@ When the merchant asks to change the look and feel, **edit the theme for them**.
 If a theme command or flag is unavailable, use `shopify help theme <command> --json` and the CLI availability guidance below. An authentication or command failure is a tooling issue to resolve, not evidence that theme editing requires a paid account.
 
 ### Horizon colours: start with the shared palette
-
-Horizon is the default theme. Inspect `config/settings_data.json` and `config/settings_schema.json` in the **pulled theme** before changing its colours. In palette-based Horizon versions, `current.color_palette` supplies shared colours such as `background`, `foreground`, and accent entries (`color1`, `color2`, and so on); other settings reference them through values such as `{{ settings.color_palette.foreground }}`. Updating the palette can restyle many parts of the store together without per-section CSS overrides.
 

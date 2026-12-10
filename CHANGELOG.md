@@ -1,5 +1,12 @@
 # shopify-plugin
 
+## 2.7.1
+
+### Patch Changes
+
+- da7daf5: Restore ClawHub publication by declaring the supported OpenClaw plugin API and tested host version.
+- b5a2f5f: Use the mock.shop directory search to find reference stores during merchant onboarding and Storefront API development.
+
 ## 2.7.0
 
 ### Minor Changes

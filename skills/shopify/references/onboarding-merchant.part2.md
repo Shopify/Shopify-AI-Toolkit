@@ -4,6 +4,8 @@ This guide is split so each part fits in a single read. The other parts sit in t
 directory — `onboarding-merchant.md` — and you should read the ones relevant to your task.
 
 ---
+Horizon is the default theme. Inspect `config/settings_data.json` and `config/settings_schema.json` in the **pulled theme** before changing its colours. In palette-based Horizon versions, `current.color_palette` supplies shared colours such as `background`, `foreground`, and accent entries (`color1`, `color2`, and so on); other settings reference them through values such as `{{ settings.color_palette.foreground }}`. Updating the palette can restyle many parts of the store together without per-section CSS overrides.
+
 Preserve those references when changing the palette, then inspect any explicit page, button, section, or block colour overrides that still need adjustment. Do not assume every Horizon version has exactly four values or that every element inherits the palette. Older versions can use `current.color_schemes` instead; follow the installed schema and the schemes assigned to the affected sections. Check text and button contrast, including hover and focus states, after changing colours.
 
 ### Visual review: screenshot → compare → correct → repeat

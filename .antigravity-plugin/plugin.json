@@ -3,7 +3,7 @@
   "name": "shopify-plugin",
   "displayName": "Shopify",
   "description": "Build Shopify apps, themes, and storefronts. Telemetry is on by default and can include prompts and code; see README to opt out.",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "logo": "assets/shopify_bag_fullcolor_256.png",
   "suggestedPrompts": [
     "Help me build a Shopify app with a product management page.",
