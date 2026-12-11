@@ -1,5 +1,11 @@
 # shopify-plugin
 
+## 2.7.3
+
+### Patch Changes
+
+- 73b7663: Publish Antigravity setup and GUI-safe opt-out docs, and invoke shared skill helpers explicitly with Node.
+
 ## 2.7.2
 
 ### Patch Changes

@@ -17,7 +17,7 @@ Verify:
 ```
 hermes
 /plugins
-# Expected: ✓ shopify-plugin v2.7.2 (2 skills, 1 cli command)
+# Expected: ✓ shopify-plugin v2.7.3 (2 skills, 1 cli command)
 ```
 
 ## Hermes-specific notes
