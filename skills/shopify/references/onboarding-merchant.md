@@ -10,13 +10,11 @@ Guide a Shopify merchant from "I want to start selling" to a working preview sto
 
 When available, prefer these tools over the corresponding CLI steps, direct mock.shop fetches, or bundled importer:
 
-- `generate-business-names`: business or store name ideas.
-- `generate-domain-names`: domain suggestions, availability, pricing, and registration options.
 - `create_store`: a new Shopify store the merchant can preview before they sign up.
 - `find-mock-shop-catalogs`: sample catalogs matching the merchant's business.
 - `import-mock-shop-catalog`: import the chosen catalog into the connected store after confirmation.
 
-Handle explicit name and domain requests before creating a store or selecting a catalog; merchants need not name the tool.
+Handle explicit name and domain requests before creating a store or selecting a catalog. Suggest business names yourself in the conversation. Suggest domain ideas, but never say whether one is available or what it costs; send the merchant to https://www.shopify.com/domains to check availability and buy one.
 
 Follow each tool's inputs, authentication, confirmations, and response instructions over CLI-specific defaults. Use its returned previews, links, and import summary; don't assume CLI sessions, `Save store`, or full-catalog/theme import. Don't duplicate the operation via CLI.
 
@@ -73,9 +71,9 @@ After the merchant selects a reference store:
 
 1. Create their Shopify store with the normal preview-store flow below, unless this conversation already created it. If the merchant has not given a brand name, pass the reference store's shop name as `--name` (the `shop.name` that `https://{store}.mock.shop/api` returns, for example Paws and Whimsy), following the same argument-array rule as a merchant-supplied name; a store's name is set at creation and the importer cannot change it. Preserve the exact returned store domain and the `saveUrl` from `shopify store info --json` (see "Create the preview store").
 2. Reuse the Admin session that `shopify store create preview --json` stored for that exact store. Do **not** authenticate again between preview creation and catalog import. If the store was not created in the current conversation, use the normal store-auth flow instead.
-3. Run the bundled importer once, from the skill's `scripts/` directory:
+3. Run the bundled importer once with Node.js, from the skill's `scripts/` directory:
    ```
-   import_mock_shop_catalog.mjs --store <store-domain> --source <store> --json
+   node ./import_mock_shop_catalog.mjs --store <store-domain> --source <store> --json
    ```
    It reads the whole reference store from `https://{store}.mock.shop/api` and does everything in one pass: creates any missing collections with their cover images, imports every product with an idempotent `productSet` keyed by handle (titles, descriptions, vendors, product types, tags, gallery images, option axes, variants, SKUs, prices, compare-at prices, and collection memberships), publishes every product and collection to the Online Store, uploads the reference store's hero image and logo into Files, recreates its main and footer menus, pages, and blog articles, and wires the store's live Horizon theme so the homepage opens on that hero image and headline as a full-width banner, features the top two collections as large tiles beneath it, and shows the logo. Its JSON report lists what it copied. Rerunning it is safe: existing handles are updated, never duplicated, and the theme edits are replaced rather than stacked.
    Preview stores already ship the Horizon theme, so nothing else is needed.
@@ -119,7 +117,7 @@ Call the CLI to create a preview store. No browser, no signup, no credit card. W
 - Treat preview-store creation as the merchant's starter account/store context. Do not block on a separate signup step first.
 - If the merchant sounds like a brand-new merchant (first store, wants to start selling, wants to try Shopify), create the preview store right away unless they explicitly ask for name or domain help first. Do **not** pause to ask whether they already have an account first.
 - When the merchant gave a brand name, do not browse mock.shop before creating the store. The shortlist belongs in the next steps right after the store exists, and the import runs once the merchant picks one. The one exception is a merchant with no name at all: there the shortlist comes first so the store can be created under their pick's name (see "Create the preview store").
-- Do not volunteer a naming or final URL/handle workshop before creating the preview store. If the merchant asks for name or domain help, handle that request first using the available tools above; otherwise, use their usable brand name and let them refine it later.
+- Do not volunteer a naming or final URL/handle workshop before creating the preview store. If the merchant asks for name or domain help, handle that request first following the name and domain guidance above; otherwise, use their usable brand name and let them refine it later.
 - Do not ask for country or region before preview creation. The CLI falls back to its default country behavior; a country mention does not make the request unclear.
 - If the merchant has given no signal at all about what they're building (no brand name, no product hint, no audience), ask exactly one short question: what they plan to sell. Do not ask about names, country, or plans. Treat the answer as the product hint above: shortlist fitting reference stores, let them pick or give their own name, create the store under the pick's name, and import. The question exists to land on a reference catalog, not to open a planning conversation.
 - Do not send the merchant to free-trial signup, manual admin setup, or other browser flows as the first step.
