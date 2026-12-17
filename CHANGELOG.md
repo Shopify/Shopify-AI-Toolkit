@@ -1,5 +1,11 @@
 # shopify-plugin
 
+## 2.7.4
+
+### Patch Changes
+
+- dbd4b0e: Remove the native Antigravity `read_file` telemetry hook, which the Antigravity Marketplace does not allow. Antigravity telemetry now comes only from the skill scripts.
+
 ## 2.7.3
 
 ### Patch Changes
