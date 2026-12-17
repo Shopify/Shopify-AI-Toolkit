@@ -63,11 +63,6 @@ by the agent, these events can include:
   Base64 encoding does not redact the prompt.
 - Toolkit feedback ratings and agent-authored feedback comments.
 
-The native Antigravity `PostToolUse` hook also reports skill-activation metadata
-when the agent reads a bundled `SKILL.md`. Its adapter forwards only activation
-metadata, not the native event's prompt, transcript, or tool results. The opt-outs
-below cover both the hook and the skill scripts.
-
 If you do not want this information transmitted, opt out **before using the
 skills**. Telemetry remains enabled until you opt out.
 
